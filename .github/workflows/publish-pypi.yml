@@ -1,0 +1,30 @@
+name: Publish verified Python release
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency: pypi-humannode-teams
+jobs:
+  publish:
+    if: github.repository == 'HumanNodeCloud/humannode-teams' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - name: Fetch and verify the two approved v0.11.0 distributions
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir dist
+          cd dist
+          base=https://github.com/HumanNodeCloud/humannode-teams/releases/download/v0.11.0
+          for file in humannode_teams-0.11.0-py3-none-any.whl humannode_teams-0.11.0.tar.gz; do
+            curl --fail --silent --show-error --location --proto '=https' --retry 3 "$base/$file" -o "$file"
+          done
+          sha256sum --strict -c - <<'SUMS'
+          3a6a8f27501727b423f05db6595f24efd3b16d6d1e7756f5cba3e002b2f5f747  humannode_teams-0.11.0-py3-none-any.whl
+          3b726a9bb54a501fd7b582448c546bbdae26b2af1ffd7d41312189ae7c68fac6  humannode_teams-0.11.0.tar.gz
+          SUMS
+      - name: Publish to PyPI with OIDC
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086
