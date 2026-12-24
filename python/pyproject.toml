@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "humannode-teams"
+version = "0.11.0"
+description = "Private human review for synthetic HumanNode Teams cases"
+requires-python = ">=3.11"
+
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["human-in-the-loop", "review", "webhook", "mcp"]
+classifiers = ["Development Status :: 4 - Beta", "Programming Language :: Python :: 3 :: Only"]
+
+[project.urls]
+Homepage = "https://human-node.cloud/teams/"
+Repository = "https://github.com/HumanNodeCloud/humannode-teams"
+Documentation = "https://human-node.cloud/teams/developers/en/"
+
+[project.optional-dependencies]
+mcp = ["mcp==1.30.0"]
+
+[project.scripts]
+humannode-teams-mcp = "humannode_teams.connector:main"
+humannode-teams-groups = "humannode_teams.groups_mcp:main"
+humannode-teams-pilot = "humannode_teams.pilot_mcp:main"
+
+[tool.setuptools]
+packages=["humannode_teams"]

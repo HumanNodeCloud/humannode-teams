@@ -1,0 +1,761 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "HumanNode Teams • Private review",
+    "version": "0.11.0",
+    "description": "Trusted service integration for synthetic data. Use the local MCP adapter for agent access. No payments."
+  },
+  "servers": [
+    {
+      "url": "https://teams.human-node.cloud/api/v1/teams"
+    }
+  ],
+  "security": [
+    {
+      "groupKey": []
+    }
+  ],
+  "paths": {
+    "/limits": {
+      "get": {
+        "operationId": "limits",
+        "responses": {
+          "200": {
+            "description": "Effective credential scope and supported policy presets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "scope": {
+                      "enum": [
+                        "requests",
+                        "group_admin"
+                      ]
+                    },
+                    "org": {
+                      "$ref": "#/components/schemas/Id"
+                    },
+                    "policies": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Policy"
+                      }
+                    },
+                    "ttl_seconds": {
+                      "const": 900
+                    },
+                    "max_question": {
+                      "const": 512
+                    },
+                    "max_options": {
+                      "const": 10
+                    },
+                    "max_attachment_bytes": {
+                      "const": 1048576
+                    },
+                    "max_pixels": {
+                      "const": 4000000
+                    },
+                    "max_body_bytes": {
+                      "const": 1500000
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Read decision policies, lifetime and size limits"
+      }
+    },
+    "/groups": {
+      "get": {
+        "operationId": "groups",
+        "responses": {
+          "200": {
+            "description": "Authorized groups only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "groups": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Group"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Find the single private group of this operational key"
+      },
+      "post": {
+        "operationId": "createGroup",
+        "summary": "Create a private group",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "Check HTTP status and error code"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminKey": []
+          }
+        ]
+      }
+    },
+    "/groups/{group}/availability": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Group"
+        }
+      ],
+      "get": {
+        "operationId": "availability",
+        "responses": {
+          "200": {
+            "description": "Distinct eligible and available profiles. No reservation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "group": {
+                      "$ref": "#/components/schemas/Id"
+                    },
+                    "eligible": {
+                      "type": "integer"
+                    },
+                    "available": {
+                      "type": "integer"
+                    },
+                    "as_of": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Check current availability without reserving anyone"
+      }
+    },
+    "/requests": {
+      "post": {
+        "operationId": "submit",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_.:-]{8,128}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "org",
+                  "group",
+                  "question",
+                  "policy"
+                ],
+                "properties": {
+                  "org": {
+                    "$ref": "#/components/schemas/Id"
+                  },
+                  "group": {
+                    "$ref": "#/components/schemas/Id"
+                  },
+                  "question": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "options": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 10,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100
+                    }
+                  },
+                  "attachment": {
+                    "type": "string",
+                    "contentEncoding": "base64",
+                    "description": "PNG or JPEG up to 1048576 decoded bytes and 4 MP"
+                  },
+                  "policy": {
+                    "$ref": "#/components/schemas/Policy"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/Work"
+          },
+          "200": {
+            "$ref": "#/components/responses/Work"
+          },
+          "409": {
+            "description": "INSUFFICIENT_MEMBERS or IDEMPOTENCY_CONFLICT"
+          },
+          "410": {
+            "description": "Reference expired but still retained"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Submit a preapproved synthetic review once with a stable key"
+      }
+    },
+    "/requests/{work}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Work"
+        }
+      ],
+      "get": {
+        "operationId": "status",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Work"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Resume an existing review without resubmitting"
+      }
+    },
+    "/requests/{work}/receipt": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Work"
+        }
+      ],
+      "get": {
+        "operationId": "receipt",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Work"
+          },
+          "409": {
+            "description": "No aggregate policy, no receipt yet, or invalid proof"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Read the server-verified aggregate evidence after a vote outcome"
+      }
+    },
+    "/usage": {
+      "get": {
+        "operationId": "usage",
+        "summary": "Count usage for a UTC interval",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "Check HTTP status and error code"
+          }
+        },
+        "parameters": [
+          {
+            "name": "start",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "end",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ]
+      }
+    },
+    "/requests/{work}/cancel": {
+      "post": {
+        "operationId": "cancel",
+        "summary": "Revoke a pending request",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "Check HTTP status and error code"
+          }
+        },
+        "parameters": [
+          {
+            "name": "work",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "properties": {},
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/groups/{group}": {
+      "patch": {
+        "operationId": "renameGroup",
+        "summary": "Rename a group with its current revision",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "Check HTTP status and error code"
+          }
+        },
+        "parameters": [
+          {
+            "name": "group",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "revision"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "revision": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminKey": []
+          }
+        ]
+      }
+    },
+    "/groups/{group}/members": {
+      "get": {
+        "operationId": "members",
+        "summary": "List memberships and revision",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "Check HTTP status and error code"
+          }
+        },
+        "parameters": [
+          {
+            "name": "group",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "security": [
+          {
+            "adminKey": []
+          }
+        ]
+      }
+    },
+    "/groups/{group}/invites": {
+      "post": {
+        "operationId": "invite",
+        "summary": "Invite an existing operator by code",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "Check HTTP status and error code"
+          }
+        },
+        "parameters": [
+          {
+            "name": "group",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "operator_code"
+                ],
+                "properties": {
+                  "operator_code": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminKey": []
+          }
+        ]
+      }
+    },
+    "/groups/{group}/members/{membership}": {
+      "delete": {
+        "operationId": "remove",
+        "summary": "Remove a group membership",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "default": {
+            "description": "Check HTTP status and error code"
+          }
+        },
+        "parameters": [
+          {
+            "name": "group",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "membership",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "security": [
+          {
+            "adminKey": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "groupKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "One group only"
+      },
+      "adminKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Group administration only"
+      }
+    },
+    "parameters": {
+      "Group": {
+        "name": "group",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "$ref": "#/components/schemas/Id"
+        }
+      },
+      "Work": {
+        "name": "work",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "$ref": "#/components/schemas/Id"
+        }
+      }
+    },
+    "schemas": {
+      "Id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "Name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "Group": {
+        "type": "object",
+        "required": [
+          "org",
+          "id",
+          "name",
+          "revision"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "org": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "name": {
+            "$ref": "#/components/schemas/Name"
+          },
+          "revision": {
+            "type": "string"
+          }
+        }
+      },
+      "Policy": {
+        "description": "Always explicit. Majority requires three signed judgments and two identical answers.",
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mode"
+            ],
+            "properties": {
+              "mode": {
+                "const": "first_valid"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mode",
+              "reviewers",
+              "threshold"
+            ],
+            "properties": {
+              "mode": {
+                "const": "majority"
+              },
+              "reviewers": {
+                "type": "integer",
+                "const": 3
+              },
+              "threshold": {
+                "type": "integer",
+                "const": 2
+              }
+            }
+          }
+        ]
+      },
+      "Work": {
+        "type": "object",
+        "required": [
+          "work",
+          "state"
+        ],
+        "properties": {
+          "work": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "state": {
+            "enum": [
+              "PENDING",
+              "DELIVERED",
+              "EXPIRED",
+              "REVOKED",
+              "UNREADABLE",
+              "REVIEW_REQUIRED"
+            ]
+          },
+          "policy": {
+            "$ref": "#/components/schemas/Policy"
+          },
+          "expires": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "answer": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "delivered_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "receipt": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "signature_verified": {
+            "type": "boolean"
+          },
+          "progress": {
+            "type": "object",
+            "properties": {
+              "received": {
+                "type": "integer"
+              },
+              "required": {
+                "type": "integer"
+              }
+            }
+          },
+          "evidence": {
+            "type": "object",
+            "properties": {
+              "version": {
+                "const": 1
+              },
+              "verified_signatures": {
+                "type": "integer"
+              },
+              "proof_set_sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            }
+          },
+          "decision": {
+            "type": "object",
+            "properties": {
+              "received": {
+                "type": "integer"
+              },
+              "agreeing": {
+                "type": "integer"
+              },
+              "distinct_profiles": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "Work": {
+        "description": "Private request",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Work"
+            }
+          }
+        }
+      },
+      "Error": {
+        "description": "Invalid input, unauthorized credential, forbidden operation, unavailable resource, conflict or service hold"
+      }
+    }
+  }
+}

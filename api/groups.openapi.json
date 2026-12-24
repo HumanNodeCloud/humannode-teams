@@ -1,0 +1,753 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "HumanNode Teams • Delegated groups",
+    "version": "0.11.0",
+    "description": "Delegated group management. Dispatch requires explicit permission."
+  },
+  "servers": [
+    {
+      "url": "https://teams.human-node.cloud/api/v1/teams"
+    }
+  ],
+  "security": [
+    {
+      "builder": []
+    }
+  ],
+  "paths": {
+    "/agent/groups": {
+      "get": {
+        "operationId": "teams_group_directory",
+        "summary": "Read eligible source memberships and managed groups",
+        "responses": {
+          "200": {
+            "description": "Candidates are opaque organization membership IDs. No global user IDs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "scope",
+                    "org",
+                    "source",
+                    "candidates",
+                    "groups",
+                    "max_groups",
+                    "max_members"
+                  ],
+                  "properties": {
+                    "scope": {
+                      "const": "group_builder"
+                    },
+                    "org": {
+                      "$ref": "#/components/schemas/Id"
+                    },
+                    "source": {
+                      "$ref": "#/components/schemas/Id"
+                    },
+                    "candidates": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Id"
+                      }
+                    },
+                    "groups": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Group"
+                      }
+                    },
+                    "max_groups": {
+                      "type": "integer"
+                    },
+                    "max_members": {
+                      "type": "integer"
+                    },
+                    "can_dispatch": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "operationId": "teams_create_group",
+        "summary": "Create a private group and grant all selected memberships atomically",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[-a-zA-Z0-9_.:]{8,128}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "org",
+                  "name",
+                  "members"
+                ],
+                "properties": {
+                  "org": {
+                    "$ref": "#/components/schemas/Id"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "members": {
+                    "$ref": "#/components/schemas/Members"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/Result"
+          },
+          "200": {
+            "$ref": "#/components/responses/Result"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/agent/groups/{group}/members": {
+      "post": {
+        "operationId": "teams_add_members",
+        "summary": "Add source members without replacing existing grants",
+        "parameters": [
+          {
+            "name": "group",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "org",
+                  "revision",
+                  "members"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "org": {
+                    "$ref": "#/components/schemas/Id"
+                  },
+                  "revision": {
+                    "$ref": "#/components/schemas/Revision"
+                  },
+                  "members": {
+                    "$ref": "#/components/schemas/Members",
+                    "minItems": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Result"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/agent/select": {
+      "post": {
+        "operationId": "teams_select_members",
+        "summary": "Rank available source members by workload without reservations. Requires can_dispatch.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "org",
+                  "requirements",
+                  "count"
+                ],
+                "properties": {
+                  "org": {
+                    "$ref": "#/components/schemas/Id"
+                  },
+                  "count": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100
+                  },
+                  "requirements": {
+                    "$ref": "#/components/schemas/Requirements"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Ordered membership IDs and total match count",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "org",
+                    "members",
+                    "matched"
+                  ],
+                  "properties": {
+                    "org": {
+                      "$ref": "#/components/schemas/Id"
+                    },
+                    "members": {
+                      "$ref": "#/components/schemas/Members"
+                    },
+                    "matched": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "INSUFFICIENT_MATCHES"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/agent/groups/{group}/requests": {
+      "post": {
+        "operationId": "agent_submit",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_.:-]{8,128}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "org",
+                  "question",
+                  "policy",
+                  "requirements"
+                ],
+                "properties": {
+                  "org": {
+                    "$ref": "#/components/schemas/Id"
+                  },
+                  "question": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "options": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 10,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100
+                    }
+                  },
+                  "attachment": {
+                    "type": "string",
+                    "contentEncoding": "base64",
+                    "description": "PNG or JPEG up to 1048576 decoded bytes and 4 MP"
+                  },
+                  "policy": {
+                    "$ref": "#/components/schemas/Policy"
+                  },
+                  "requirements": {
+                    "$ref": "#/components/schemas/Requirements"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "$ref": "#/components/responses/Work"
+          },
+          "200": {
+            "$ref": "#/components/responses/Work"
+          },
+          "409": {
+            "description": "INSUFFICIENT_MATCHES, OWNER_CHANGED_GROUP or IDEMPOTENCY_CONFLICT"
+          },
+          "410": {
+            "description": "Reference expired but still retained"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Submit a preapproved synthetic review once with a stable key",
+        "description": "Only groups created by this dispatch delegation. No payment or webhook."
+      },
+      "parameters": [
+        {
+          "name": "group",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "in": "path"
+        }
+      ]
+    },
+    "/agent/groups/{group}/requests/{work}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Work"
+        },
+        {
+          "name": "group",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "in": "path"
+        }
+      ],
+      "get": {
+        "operationId": "agent_status",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Work"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Resume an existing review without resubmitting",
+        "description": "Only groups created by this dispatch delegation. No payment or webhook."
+      }
+    },
+    "/agent/groups/{group}/requests/{work}/receipt": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Work"
+        },
+        {
+          "name": "group",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "in": "path"
+        }
+      ],
+      "get": {
+        "operationId": "agent_receipt",
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/Work"
+          },
+          "409": {
+            "description": "No aggregate policy, no receipt yet, or invalid proof"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "summary": "Read the server-verified aggregate evidence after a vote outcome",
+        "description": "Only groups created by this dispatch delegation. No payment or webhook."
+      }
+    },
+    "/agent/groups/{group}/requests/{work}/supervision": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/Work"
+        },
+        {
+          "name": "group",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "in": "path"
+        }
+      ],
+      "get": {
+        "operationId": "agent_supervision",
+        "responses": {
+          "200": {
+            "description": "Linked review or null until assigned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "original_work",
+                    "original_receipt",
+                    "original_proof",
+                    "review"
+                  ],
+                  "properties": {
+                    "original_work": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "original_receipt": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "original_proof": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "review": {
+                      "oneOf": [
+                        {
+                          "$ref": "#/components/schemas/Work"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "description": "No disagreement or invalid receipt link"
+          }
+        },
+        "summary": "Resume an existing review without resubmitting",
+        "description": "Read an independent signed review of a disagreement. Only the MFA owner may assign it."
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "builder": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Delegated key pinned to one source group"
+      }
+    },
+    "schemas": {
+      "Id": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "Revision": {
+        "type": "string",
+        "pattern": "^[a-f0-9]{64}$"
+      },
+      "Members": {
+        "type": "array",
+        "maxItems": 100,
+        "uniqueItems": true,
+        "items": {
+          "$ref": "#/components/schemas/Id"
+        }
+      },
+      "Group": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "org": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "name": {
+            "type": "string"
+          },
+          "member_count": {
+            "type": "integer"
+          },
+          "source_members": {
+            "$ref": "#/components/schemas/Members"
+          },
+          "modifiable": {
+            "type": "boolean"
+          },
+          "revision": {
+            "$ref": "#/components/schemas/Revision"
+          }
+        }
+      },
+      "Work": {
+        "type": "object",
+        "required": [
+          "work",
+          "state"
+        ],
+        "properties": {
+          "work": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "state": {
+            "enum": [
+              "PENDING",
+              "DELIVERED",
+              "EXPIRED",
+              "REVOKED",
+              "UNREADABLE",
+              "REVIEW_REQUIRED"
+            ]
+          },
+          "policy": {
+            "$ref": "#/components/schemas/Policy"
+          },
+          "expires": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "answer": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "delivered_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "receipt": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "signature_verified": {
+            "type": "boolean"
+          },
+          "progress": {
+            "type": "object",
+            "properties": {
+              "received": {
+                "type": "integer"
+              },
+              "required": {
+                "type": "integer"
+              }
+            }
+          },
+          "evidence": {
+            "type": "object",
+            "properties": {
+              "version": {
+                "const": 1
+              },
+              "verified_signatures": {
+                "type": "integer"
+              },
+              "proof_set_sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            }
+          },
+          "decision": {
+            "type": "object",
+            "properties": {
+              "received": {
+                "type": "integer"
+              },
+              "agreeing": {
+                "type": "integer"
+              },
+              "distinct_profiles": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      },
+      "Policy": {
+        "description": "Always explicit. Majority requires three signed judgments and two identical answers.",
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mode"
+            ],
+            "properties": {
+              "mode": {
+                "const": "first_valid"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "mode",
+              "reviewers",
+              "threshold"
+            ],
+            "properties": {
+              "mode": {
+                "const": "majority"
+              },
+              "reviewers": {
+                "type": "integer",
+                "const": 3
+              },
+              "threshold": {
+                "type": "integer",
+                "const": 2
+              }
+            }
+          }
+        ]
+      },
+      "Requirements": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "role",
+          "skills",
+          "languages"
+        ],
+        "properties": {
+          "role": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_-]{0,31}$"
+          },
+          "skills": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 12,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,31}$"
+            }
+          },
+          "languages": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 12,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z]{2}$"
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "Result": {
+        "description": "Current group and number of newly granted memberships. Replays never restore a withdrawn membership.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "group",
+                "added",
+                "replayed"
+              ],
+              "properties": {
+                "group": {
+                  "$ref": "#/components/schemas/Group"
+                },
+                "added": {
+                  "type": "integer"
+                },
+                "replayed": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      },
+      "Error": {
+        "description": "400 invalid input, 401 credential, 403 MFA, 404 out of scope, 409 conflict or quota, 503 safety hold. Refresh on STALE_GROUP. Stop on OWNER_CHANGED_GROUP."
+      },
+      "Work": {
+        "description": "Private request",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Work"
+            }
+          }
+        }
+      }
+    },
+    "parameters": {
+      "Group": {
+        "name": "group",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "$ref": "#/components/schemas/Id"
+        }
+      },
+      "Work": {
+        "name": "work",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "$ref": "#/components/schemas/Id"
+        }
+      }
+    }
+  }
+}

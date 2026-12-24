@@ -1,0 +1,8 @@
+{
+  "demo-0001": {
+    "approved": false,
+    "question": "Il pacco è integro?",
+    "options": ["Sì", "No", "Non determinabile"],
+    "policy": "majority"
+  }
+}

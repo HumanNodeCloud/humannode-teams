@@ -1,0 +1,35 @@
+{
+  "name": "@humannode/teams",
+  "version": "0.11.0",
+  "description": "Private review workflows and signed webhook verification for HumanNode Teams",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "homepage": "https://human-node.cloud/teams/developers/en/",
+  "files": [
+    "client.mjs",
+    "groups.mjs",
+    "webhook.mjs"
+  ],
+  "exports": {
+    ".": "./client.mjs",
+    "./agents": "./groups.mjs",
+    "./webhook": "./webhook.mjs"
+  },
+  "keywords": [
+    "human-in-the-loop",
+    "review",
+    "webhook",
+    "humannode"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/HumanNodeCloud/humannode-teams.git",
+    "directory": "javascript"
+  }
+}

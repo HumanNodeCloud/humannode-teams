@@ -1,0 +1,16 @@
+.env*
+.venv*/
+node_modules/
+dist/
+build/
+*.egg-info/
+__pycache__/
+*.pyc
+*.sqlite3*
+*.lock
+*.plan
+*.tgz
+*.pem
+*.key
+.DS_Store
+cases.json
