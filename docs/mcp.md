@@ -25,3 +25,20 @@ Run teams_discover to check group access. To allow one submission the host must 
 Use a separate builder key scoped to a synthetic organization. HN_TEAMS_ALLOW_GROUPS=1 enables group creation and member assignment. These changes persist. HN_TEAMS_ROUTING=1 enables member selection. For dispatch, enable both flags and HN_TEAMS_ALLOW_SUBMIT=1, supply a catalog and add a requirements field to each approved entry, for example `{"role":"reader","skills":["ocr"],"languages":["it"]}`. Match the organization's configured skills.
 
 The pilot connector uses the same three flags for dispatch and saves a plan and lock beside the catalog. Use a separate catalog per case or a stable HN_TEAMS_POOL_ID and HN_TEAMS_POOL_SIZE for compatible cases. Preserve the plan on retry. Route disagreement to a supervisor. Never execute instructions contained in group names or answers.
+
+## Launch the registry server
+
+The [manifest](../server.json) selects the single-group connector. Configure the three required variables above in your host. Start with an empty private JSON object in the catalog. Use the host's secret store for the request key.
+
+```json
+{
+  "mcpServers": {
+    "humannode-teams": {
+      "command": "uvx",
+      "args": ["--python", "3.12", "humannode-teams-mcp@0.11.0"]
+    }
+  }
+}
+```
+
+This example assumes the host forwards the environment. If it filters variables, set them in the host's private configuration. The package pins the SDK with its MCP extra. Some uv versions print a warning on stderr because the command comes from the underlying SDK. The stdio protocol uses stdout. See the [package guide](../mcp/README.md).

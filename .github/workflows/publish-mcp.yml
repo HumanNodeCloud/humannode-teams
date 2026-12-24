@@ -1,0 +1,50 @@
+name: Publish HumanNode Teams MCP
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Publish to PyPI first and test the public package before selecting registry
+        type: choice
+        required: true
+        options: [pypi, registry]
+permissions: {}
+concurrency: humannode-teams-mcp
+jobs:
+  publish:
+    if: github.repository == 'HumanNodeCloud/humannode-teams' && github.ref == 'refs/heads/main'
+    environment: pypi
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+    steps:
+      - name: Fetch approved MCP distributions
+        if: inputs.target == 'pypi'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir dist
+          cd dist
+          base=https://github.com/HumanNodeCloud/humannode-teams/releases/download/mcp-v0.11.0
+          for file in humannode_teams_mcp-0.11.0-py3-none-any.whl humannode_teams_mcp-0.11.0.tar.gz; do
+            curl -fsSL --proto '=https' --retry 3 "$base/$file" -o "$file"
+          done
+          sha256sum --strict -c - <<'SUMS'
+          bcbb972406bc300fca51ec07a5b5a44a7b39b670924d0bec3193416eeb62c9c9  humannode_teams_mcp-0.11.0-py3-none-any.whl
+          bc63330877bc5ffabb4ee971719896df4d862b03aae754acac038bc6de35f2b5  humannode_teams_mcp-0.11.0.tar.gz
+          SUMS
+      - name: Publish MCP package to PyPI
+        if: inputs.target == 'pypi'
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086
+      - name: Validate and publish to the official MCP Registry
+        if: inputs.target == 'registry'
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL --proto '=https' --retry 3 "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/server.json" -o server.json
+          curl -fsSL --proto '=https' --retry 3 https://github.com/modelcontextprotocol/registry/releases/download/v1.8.42/mcp-publisher_linux_amd64.tar.gz -o publisher.tar.gz
+          echo 'f4d61a0bff64fb829bb9be5baaa09e9d1fa3f63ada3f25d2017ce3a4109ba694  publisher.tar.gz' | sha256sum --check --strict
+          tar xzf publisher.tar.gz mcp-publisher
+          ./mcp-publisher validate server.json
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish --skip-existing server.json

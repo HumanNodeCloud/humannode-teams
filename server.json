@@ -1,0 +1,26 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.HumanNodeCloud/humannode-teams",
+  "title": "HumanNode Teams",
+  "description": "Route approved synthetic cases to private human reviewers and check signed decisions.",
+  "repository": {
+    "url": "https://github.com/HumanNodeCloud/humannode-teams",
+    "source": "github"
+  },
+  "websiteUrl": "https://human-node.cloud/teams/developers/en/",
+  "version": "0.11.0",
+  "packages": [{
+    "registryType": "pypi",
+    "identifier": "humannode-teams-mcp",
+    "version": "0.11.0",
+    "runtimeHint": "uvx",
+    "runtimeArguments": [{"type":"named","name":"--python","value":"3.12","format":"string"}],
+    "transport": {"type": "stdio"},
+    "environmentVariables": [
+      {"name":"HN_TEAMS_KEY","description":"Private request key scoped to one pilot group. Supply through the host secret store.","isRequired":true,"isSecret":true,"format":"string"},
+      {"name":"HN_TEAMS_GROUP","description":"UUID of the private group authorized for this key.","isRequired":true,"format":"string"},
+      {"name":"HN_TEAMS_CASES","description":"Absolute path of a private JSON case catalog in a writable state directory. Start with {}.","isRequired":true,"format":"string"},
+      {"name":"HN_TEAMS_ALLOW_SUBMIT","description":"Use 1 only for dispatch of cases preapproved by the host. Default 0 exposes read-only tools.","default":"0","format":"string","isRequired":false}
+    ]
+  }]
+}

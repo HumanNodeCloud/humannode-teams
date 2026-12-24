@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "humannode-teams-mcp"
+version = "0.11.0"
+description = "Local MCP server for private human review of approved synthetic cases"
+requires-python = ">=3.11"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = ["humannode-teams[mcp]==0.11.0"]
+keywords = ["mcp", "human-in-the-loop", "review", "agents"]
+
+[project.urls]
+Repository = "https://github.com/HumanNodeCloud/humannode-teams"
+Documentation = "https://github.com/HumanNodeCloud/humannode-teams/blob/main/docs/mcp.md"
+
+[tool.setuptools]
+packages = []
