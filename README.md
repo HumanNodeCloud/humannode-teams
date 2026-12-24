@@ -7,6 +7,14 @@ For example, route an uncertain batch number to a warehouse team, wait for a sig
 
 **0.11.0 · Synthetic pilot only.** Use artificial examples and a dedicated group. These clients do not initiate payments. The service verifies operator signatures. Clients check the returned receipt and decision before exposing a delivered answer.
 
+## Install from the public registries
+
+- [Python](https://pypi.org/project/humannode-teams/) · `pip install humannode-teams`
+- [Node.js](https://www.npmjs.com/package/@humannode/teams) · `npm install @humannode/teams`
+- [MCP server](https://pypi.org/project/humannode-teams-mcp/) · `uvx --python 3.12 humannode-teams-mcp@0.11.0`
+
+Find `io.github.HumanNodeCloud/humannode-teams` in the [official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.HumanNodeCloud%2Fhumannode-teams/versions/latest). For MCP, [configure the private group and catalog](docs/mcp.md#launch-the-registry-server) before launch. The [server manifest](server.json) exposes a single-group integration. Submissions require explicit opt-in and approval for each catalog entry.
+
 ## Install from GitHub
 
 Python 3.11+ in a virtual environment
