@@ -1,6 +1,6 @@
 {
   "name": "@humannode/teams",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "description": "Private review workflows and signed webhook verification for HumanNode Teams",
   "license": "MIT",
   "type": "module",

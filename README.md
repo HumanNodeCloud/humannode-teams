@@ -5,13 +5,13 @@ For example, route an uncertain batch number to a warehouse team, wait for a sig
 
 [Italiano](docs/it.md) · [Developer portal](https://human-node.cloud/teams/developers/en/) · [Python](python/README.md) · [Node.js](javascript/README.md) · [MCP](docs/mcp.md)
 
-**0.11.0 · Synthetic pilot only.** Use artificial examples and a dedicated group. These clients do not initiate payments. The service verifies operator signatures. Clients check the returned receipt and decision before exposing a delivered answer.
+**0.12.0 · Synthetic pilot only.** Use artificial examples and a dedicated group. These clients do not initiate payments. The service verifies operator signatures. Clients check the returned receipt and decision before exposing a delivered answer.
 
 ## Install from the public registries
 
 - [Python](https://pypi.org/project/humannode-teams/) · `pip install humannode-teams`
 - [Node.js](https://www.npmjs.com/package/@humannode/teams) · `npm install @humannode/teams`
-- [MCP server](https://pypi.org/project/humannode-teams-mcp/) · `uvx --python 3.12 humannode-teams-mcp@0.11.0`
+- [MCP server](https://pypi.org/project/humannode-teams-mcp/) · `uvx --python 3.12 humannode-teams-mcp@0.12.0`
 
 Find `io.github.HumanNodeCloud/humannode-teams` in the [official MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.HumanNodeCloud%2Fhumannode-teams/versions/latest). For MCP, [configure the private group and catalog](docs/mcp.md#launch-the-registry-server) before launch. The [server manifest](server.json) exposes a single-group integration. Submissions require explicit opt-in and approval for each catalog entry.
 
@@ -20,16 +20,16 @@ Find `io.github.HumanNodeCloud/humannode-teams` in the [official MCP Registry](h
 Python 3.11+ in a virtual environment
 
 ```sh
-python -m pip install https://github.com/HumanNodeCloud/humannode-teams/releases/download/v0.11.0/humannode_teams-0.11.0-py3-none-any.whl
+python -m pip install https://github.com/HumanNodeCloud/humannode-teams/releases/download/v0.12.0/humannode_teams-0.12.0-py3-none-any.whl
 ```
 
 Node.js 22.13+ in your server project
 
 ```sh
-npm install https://github.com/HumanNodeCloud/humannode-teams/releases/download/v0.11.0/humannode-teams-0.11.0.tgz
+npm install https://github.com/HumanNodeCloud/humannode-teams/releases/download/v0.12.0/humannode-teams-0.12.0.tgz
 ```
 
-The [release](https://github.com/HumanNodeCloud/humannode-teams/releases/tag/v0.11.0) includes SHA-256 checksums. For a source install, follow the Python or Node.js guide above.
+The [release](https://github.com/HumanNodeCloud/humannode-teams/releases/tag/v0.12.0) includes SHA-256 checksums. For a source install, follow the Python or Node.js guide above.
 
 ## First review
 
@@ -62,3 +62,7 @@ python tests/receivers.py
 ```
 
 [MIT](LICENSE) covers the files in this repository. Access to the hosted service is separate.
+
+## Shared agent limits
+
+Each dispatch delegation starts paused. Enable MFA, then set the cumulative cap under Integrations → Group agents. Read the remaining units with [Python](python/README.md#shared-dispatch-limit) or [Node.js](javascript/README.md#shared-dispatch-limit). See [MCP routing](docs/mcp.md#local-agent-routing) for opt-in dynamic questions, image input and group selection.

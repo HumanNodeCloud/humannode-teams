@@ -157,6 +157,19 @@ class GroupBuilder:
             raise ReviewError("SCOPE_MISMATCH")
         return data
 
+    def budget(self):
+        """Read the shared quota. A missing budget is never unlimited."""
+        data = self.directory()
+        b = data.get("budget")
+        if data.get("can_dispatch") is not True or not isinstance(b, dict):
+            raise ReviewError("BUDGET_UNAVAILABLE")
+        if any(type(b.get(k)) is not int or b[k] < 0
+               for k in ("limit", "used", "reserved", "available", "revision")) or (
+            b["available"] != max(0, b["limit"] - b["used"] - b["reserved"])
+        ):
+            raise ReviewError("INVALID_BUDGET")
+        return b
+
     def create(self, name, members, *, key):
         if not re.fullmatch("[a-zA-Z0-9_.:-]{8,128}", key):
             raise ReviewError("INVALID_IDEMPOTENCY_KEY")

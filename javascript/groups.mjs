@@ -31,6 +31,13 @@ export function groupBuilder(origin, key, org) {
       if(!uuid.test(group)||!uuid.test(work)) throw Error('Invalid IDs');
       return call('/'+group+'/requests/'+work+'/receipt');
     },
+    async budget() {
+      const {can_dispatch, budget:b} = await call('');
+      if(can_dispatch !== true || !b || typeof b !== 'object') throw Error('BUDGET_UNAVAILABLE');
+      if(['limit','used','reserved','available','revision'].some(k=>!Number.isSafeInteger(b[k])||b[k]<0)
+        || b.available!==Math.max(0,b.limit-b.used-b.reserved)) throw Error('INVALID_BUDGET');
+      return b;
+    },
     directory:()=>call(''),
     create(name,members,operation) {
       if(typeof operation !== 'string'||!/^[-a-zA-Z0-9_.:]{8,128}$/.test(operation)) throw Error('Invalid operation ID');

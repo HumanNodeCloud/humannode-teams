@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "humannode-teams-mcp"
-version = "0.11.0"
+version = "0.12.0"
 description = "Local MCP server for private human review of approved synthetic cases"
 requires-python = ">=3.11"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
-dependencies = ["humannode-teams[mcp]==0.11.0"]
+dependencies = ["humannode-teams[mcp]==0.12.0"]
 keywords = ["mcp", "human-in-the-loop", "review", "agents"]
 
 [project.urls]

@@ -28,3 +28,16 @@ test('reject an unknown decision policy', async t => {
   t.mock.method(globalThis,'fetch',async () => Response.json({work,state:'PENDING',policy:{mode:'other'}}));
   await assert.rejects(api.status(work,'other'),/UNEXPECTED_RESULT/);
 });
+
+test('shared delegation quota, paused and malformed responses', async t=>{
+  const org=randomUUID(), builder=groupBuilder('https://example.invalid','hnb_'+'a'.repeat(43),org);
+  const data={org,can_dispatch:true,budget:{limit:3,used:1,reserved:1,available:1,revision:1}};
+  t.mock.method(globalThis,'fetch',async()=>Response.json(data));
+  assert.equal((await builder.budget()).available,1);
+  data.budget.limit=0;
+  await assert.rejects(builder.budget(),/INVALID_BUDGET/);
+  data.budget.available=0;
+  assert.equal((await builder.budget()).available,0);
+  data.can_dispatch=false;
+  await assert.rejects(builder.budget(),/BUDGET_UNAVAILABLE/);
+});

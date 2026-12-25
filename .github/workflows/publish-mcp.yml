@@ -25,13 +25,13 @@ jobs:
           set -euo pipefail
           mkdir dist
           cd dist
-          base=https://github.com/HumanNodeCloud/humannode-teams/releases/download/mcp-v0.11.0
-          for file in humannode_teams_mcp-0.11.0-py3-none-any.whl humannode_teams_mcp-0.11.0.tar.gz; do
+          base=https://github.com/HumanNodeCloud/humannode-teams/releases/download/mcp-v0.12.0
+          for file in humannode_teams_mcp-0.12.0-py3-none-any.whl humannode_teams_mcp-0.12.0.tar.gz; do
             curl -fsSL --proto '=https' --retry 3 "$base/$file" -o "$file"
           done
           sha256sum --strict -c - <<'SUMS'
-          bcbb972406bc300fca51ec07a5b5a44a7b39b670924d0bec3193416eeb62c9c9  humannode_teams_mcp-0.11.0-py3-none-any.whl
-          bc63330877bc5ffabb4ee971719896df4d862b03aae754acac038bc6de35f2b5  humannode_teams_mcp-0.11.0.tar.gz
+          0a20d09c554c0d1c30b584f6aefbf179f6c25d1f760f41dfe6e973a560be1f28  humannode_teams_mcp-0.12.0-py3-none-any.whl
+          3e56260383b531f0d6ada5fab880eb4f3aef4b5a9b2c473aa7104f58ac2b46b9  humannode_teams_mcp-0.12.0.tar.gz
           SUMS
       - name: Publish MCP package to PyPI
         if: inputs.target == 'pypi'

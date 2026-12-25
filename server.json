@@ -8,11 +8,11 @@
     "source": "github"
   },
   "websiteUrl": "https://human-node.cloud/teams/developers/en/",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "packages": [{
     "registryType": "pypi",
     "identifier": "humannode-teams-mcp",
-    "version": "0.11.0",
+    "version": "0.12.0",
     "runtimeHint": "uvx",
     "runtimeArguments": [{"type":"named","name":"--python","value":"3.12","format":"string"}],
     "transport": {"type": "stdio"},

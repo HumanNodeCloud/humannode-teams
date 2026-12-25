@@ -19,3 +19,17 @@ Use the named export `groupBuilder` from `@humannode/teams/agents` for delegated
 and `verify` from `@humannode/teams/webhook` with the original body Buffer for signed events.
 
 [Developer guide](https://human-node.cloud/teams/developers/en/) · MIT
+
+## Shared dispatch limit
+
+Use a dedicated dispatch key on the server.
+
+```js
+import { groupBuilder } from "@humannode/teams/agents";
+const agent = groupBuilder("https://teams.human-node.cloud",
+  process.env.HN_TEAMS_BUILDER_KEY, process.env.HN_TEAMS_ORG);
+console.log((await agent.budget()).available);
+```
+
+A snapshot does not reserve a unit. Stop on HTTP 409 with AGENT_LIMIT.
+Reuse the same operation ID after an uncertain submission.

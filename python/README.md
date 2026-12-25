@@ -29,3 +29,17 @@ and explicitly enable submissions. For delegated groups use `humannode-teams-gro
 The advanced `humannode-teams-pilot` connector uses POSIX file locking.
 
 [Developer guide](https://human-node.cloud/teams/developers/en/) · MIT
+
+## Shared dispatch limit
+
+Use a dedicated dispatch key and keep it on your server.
+
+```python
+import os
+from humannode_teams import GroupBuilder
+agent = GroupBuilder(os.environ["HN_TEAMS_BUILDER_KEY"], org=os.environ["HN_TEAMS_ORG"])
+print(agent.budget()["available"])
+```
+
+A snapshot does not reserve a unit. Stop on HTTP 409 with AGENT_LIMIT.
+Reuse the same operation ID after an uncertain submission.

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "HumanNode Teams • Delegated groups",
-    "version": "0.11.0",
+    "version": "0.12.0",
     "description": "Delegated group management. Dispatch requires explicit permission."
   },
   "servers": [
@@ -66,6 +66,16 @@
                     },
                     "can_dispatch": {
                       "type": "boolean"
+                    },
+                    "budget": {
+                      "oneOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "$ref": "#/components/schemas/Budget"
+                        }
+                      ]
                     }
                   }
                 }
@@ -325,7 +335,7 @@
             "$ref": "#/components/responses/Work"
           },
           "409": {
-            "description": "INSUFFICIENT_MATCHES, OWNER_CHANGED_GROUP or IDEMPOTENCY_CONFLICT"
+            "description": "Conflict, including AGENT_LIMIT, AGENT_BUSY, idempotency conflict or insufficient matches. Check the error before retrying."
           },
           "410": {
             "description": "Reference expired but still retained"
@@ -686,6 +696,42 @@
               "type": "string",
               "pattern": "^[a-z]{2}$"
             }
+          }
+        }
+      },
+      "Budget": {
+        "type": "object",
+        "required": [
+          "limit",
+          "reserved",
+          "used",
+          "available",
+          "revision",
+          "name"
+        ],
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reserved": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "used": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "available": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string"
           }
         }
       }
